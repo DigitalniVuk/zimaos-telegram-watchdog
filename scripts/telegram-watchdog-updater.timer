@@ -1,0 +1,13 @@
+[Unit]
+Description=Check for ZimaOS Telegram Watchdog image updates every 10 minutes
+Documentation=https://github.com/DigitalniVuk/zimaos-telegram-watchdog
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=10min
+RandomizedDelaySec=30s
+Persistent=true
+Unit=telegram-watchdog-updater.service
+
+[Install]
+WantedBy=timers.target

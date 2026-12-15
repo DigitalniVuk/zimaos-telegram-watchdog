@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>ZimaOS Telegram Watchdog</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/static/icon.svg" alt="" width="40" height="40" class="brand-icon" fetchpriority="high">
+        <div class="brand-copy">
+          <h1>ZimaOS Telegram Watchdog</h1>
+          <div class="brand-meta">
+            <span id="device-name-badge" class="meta-chip" aria-label="Device name">Loading…</span>
+            <span id="version-badge" class="meta-chip mono" aria-label="Version">v—</span>
+            <span id="uptime-badge" class="meta-chip" aria-label="Host uptime" hidden></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="header-health-badge" class="status-pill" data-status="unknown" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-text">Connecting…</span>
+        </span>
+
+        <span id="refresh-indicator" class="refresh-indicator" aria-live="off">
+          <span class="refresh-dot" aria-hidden="true"></span>
+          <span id="refresh-indicator-text">Auto 10s</span>
+        </span>
+
+        <button type="button" id="btn-refresh" class="btn btn-ghost" aria-label="Refresh telemetry now">
+          <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+          <span>Refresh</span>
+        </button>
+
+        <button type="button" id="btn-theme-toggle" class="btn btn-ghost btn-theme" aria-label="Switch color theme">
+          <span class="theme-opt theme-opt-to-light">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <span class="visually-hidden">Switch to light theme</span>
+          </span>
+          <span class="theme-opt theme-opt-to-dark">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+            <span class="visually-hidden">Switch to dark theme</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="app-shell">
+    <div id="connection-banner" class="alert-banner" role="alert" hidden>
+      <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+        <path d="M12 9v4"/>
+        <path d="M12 17h.01"/>
+      </svg>
+      <div class="alert-banner-copy">
+        <strong>Unable to reach Watchdog API</strong>
+        <span id="connection-banner-detail">Retrying automatically…</span>
+      </div>
+      <button type="button" id="btn-retry-connection" class="btn btn-secondary btn-sm">Retry Now</button>
+    </div>
+
+    <section class="kpi-grid" aria-label="Telemetry summary">
+      <article class="kpi-card" id="kpi-health" data-status="unknown">
+        <header class="kpi-header">
+          <span class="kpi-label">Overall Health</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </span>
+        </header>
+        <p class="kpi-value" id="kpi-health-value">—</p>
+        <p class="kpi-sub" id="kpi-health-sub">Waiting for watchers…</p>
+      </article>
+
+      <article class="kpi-card" id="kpi-power" data-status="unknown">
+        <header class="kpi-header">
+          <span class="kpi-label">AC Power &amp; Battery</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/>
+            </svg>
+          </span>
+        </header>
+        <p class="kpi-value" id="kpi-power-value">—</p>
+        <p class="kpi-sub" id="kpi-power-sub">Checking power supply…</p>
+      </article>
+
+      <article class="kpi-card" id="kpi-temp" data-status="unknown">
+        <header class="kpi-header">
+          <span class="kpi-label">Peak Temperature</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>
+            </svg>
+          </span>
+        </header>
+        <p class="kpi-value mono" id="kpi-temp-value">—</p>
+        <p class="kpi-sub" id="kpi-temp-sub">Reading thermal sensors…</p>
+      </article>
+
+      <article class="kpi-card" id="kpi-telegram" data-status="unknown">
+        <header class="kpi-header">
+          <span class="kpi-label">Telegram Bot</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m22 2-7 20-4-9-9-4Z"/>
+              <path d="M22 2 11 13"/>
+            </svg>
+          </span>
+        </header>
+        <p class="kpi-value" id="kpi-telegram-value">—</p>
+        <p class="kpi-sub" id="kpi-telegram-sub">Checking bot status…</p>
+      </article>
+    </section>
+
+    <section class="workspace" aria-label="Watchdog dashboard sections">
+      <div class="tabs-bar" role="tablist" focusgroup="tablist nomemory" aria-label="Watchdog sections">
+        <button type="button" role="tab" id="tab-dashboard" class="tab-btn" aria-selected="true" focusgroupstart>
+          <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="7" height="9" x="3" y="3" rx="1"/>
+            <rect width="7" height="5" x="14" y="3" rx="1"/>
+            <rect width="7" height="9" x="14" y="12" rx="1"/>
+            <rect width="7" height="5" x="3" y="16" rx="1"/>
+          </svg>
+          <span>Dashboard &amp; Watchers</span>
+          <span class="tab-badge" id="tab-count-watchers">0</span>
+        </button>
+
+        <button type="button" role="tab" id="tab-settings" class="tab-btn" aria-selected="false">
+          <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span>Telegram &amp; Settings</span>
+          <span class="tab-dot" id="tab-dot-settings" hidden aria-label="Setup needed"></span>
+        </button>
+
+        <button type="button" role="tab" id="tab-alerts" class="tab-btn" aria-selected="false">
+          <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+          </svg>
+          <span>Alert History</span>
+          <span class="tab-badge" id="tab-count-alerts">0</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: Dashboard & Watchers -->
+      <div role="tabpanel" id="panel-dashboard" aria-labelledby="tab-dashboard" class="tab-panel">
+        <div class="panel-inner">
+          <div class="section-header">
+            <div class="section-title-group">
+              <h2>Modular Watchers</h2>
+              <p class="section-subtitle">Enable, tune thresholds, or run on-demand hardware &amp; system checks.</p>
+            </div>
+            <div class="section-controls">
+              <div id="category-filters" class="filter-pills" role="group" aria-label="Filter watchers by category"></div>
+              <button type="button" id="btn-check-all" class="btn btn-secondary btn-sm">
+                <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="6 3 20 12 6 21 6 3"/>
+                </svg>
+                <span>Check All</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="watchers-grid" class="watchers-grid" aria-live="polite">
+            <div class="empty-state">Loading watchers…</div>
+          </div>
+
+          <aside class="plugin-callout" aria-labelledby="plugins-callout-title">
+            <div class="plugin-callout-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22v-5"/>
+                <path d="M9 8V2"/>
+                <path d="M15 8V2"/>
+                <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>
+              </svg>
+            </div>
+            <div class="plugin-callout-body">
+              <h3 id="plugins-callout-title">Extend with Custom Watcher Plugins</h3>
+              <p>
+                Drop any Python <code>.py</code> file defining a <code>BaseWatcher</code> subclass into
+                <code>/DATA/AppData/telegram-watchdog/config/plugins/</code> and restart Watchdog.
+                Your custom watcher and its configuration schema will appear automatically in the grid above.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- TAB 2: Telegram & Settings -->
+      <div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" class="tab-panel" hidden="until-found">
+        <div class="panel-inner">
+          <div class="settings-grid">
+            <article class="settings-card">
+              <header class="card-head">
+                <div>
+                  <h2>Telegram Bot</h2>
+                  <p class="card-desc">Connect a bot created with <code>@BotFather</code> to receive instant alerts and run remote status commands.</p>
+                </div>
+                <span id="telegram-config-pill" class="status-pill" data-status="unknown">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  <span class="status-text">Checking…</span>
+                </span>
+              </header>
+
+              <form id="form-telegram" class="settings-form" novalidate>
+                <div class="field">
+                  <label for="input-bot-token">Bot Token</label>
+                  <div class="input-action-row">
+                    <div class="password-wrap">
+                      <input
+                        type="password"
+                        id="input-bot-token"
+                        name="bot_token"
+                        autocomplete="new-password"
+                        spellcheck="false"
+                        placeholder="123456789:ABCdefGHIjklMNOpqrSTUvwxYZ"
+                      >
+                      <button
+                        type="button"
+                        id="btn-toggle-token"
+                        class="btn-inline-icon"
+                        aria-label="Show bot token"
+                        aria-pressed="false"
+                      >
+                        <svg class="icon icon-eye" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                          <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg class="icon icon-eye-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                          <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                          <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                          <line x1="2" x2="22" y1="2" y2="22"/>
+                        </svg>
+                      </button>
+                    </div>
+                    <button type="button" id="btn-validate-token" class="btn btn-secondary">Verify Token</button>
+                    <button type="button" id="btn-clear-token" class="btn btn-danger-ghost" hidden>Clear Token</button>
+                  </div>
+                  <p class="field-hint" id="token-hint">Create a bot via <code>@BotFather</code> and paste its HTTP API token here.</p>
+                  <p class="inline-feedback" id="validate-result" aria-live="polite" hidden></p>
+                </div>
+
+                <div class="field">
+                  <label for="input-chat-ids">Chat IDs</label>
+                  <div class="input-action-row">
+                    <input
+                      type="text"
+                      id="input-chat-ids"
+                      name="chat_ids"
+                      spellcheck="false"
+                      placeholder="e.g. 123456789, -100987654321"
+                    >
+                    <button type="button" id="btn-detect-chat" class="btn btn-secondary">Detect Chat ID</button>
+                  </div>
+                  <p class="field-hint">
+                    Comma-separated list of authorized user or group chat IDs. Send <code>/start</code> to your bot first, then click <strong>Detect Chat ID</strong>.
+                  </p>
+
+                  <div id="detected-chats" class="detected-chats" hidden>
+                    <div class="detected-chats-header">
+                      <span>Recent chats found — click to add:</span>
+                      <button type="button" id="btn-dismiss-detected" class="btn-link">Hide</button>
+                    </div>
+                    <ul id="detected-chats-list" class="detected-chats-list"></ul>
+                  </div>
+                </div>
+
+                <label class="switch-row" for="input-enable-commands">
+                  <span class="switch-copy">
+                    <span class="switch-title">Interactive Telegram Commands</span>
+                    <span class="switch-desc">Respond to <code>/status</code>, <code>/temps</code>, <code>/power</code>, and <code>/watchers</code> from authorized Chat IDs.</span>
+                  </span>
+                  <input type="checkbox" switch id="input-enable-commands" name="enable_commands" checked>
+                </label>
+
+                <div class="form-actions">
+                  <button type="submit" id="btn-save-telegram" class="btn btn-primary">Save Telegram Settings</button>
+                  <button type="button" id="btn-test-telegram" class="btn btn-secondary">
+                    <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m22 2-7 20-4-9-9-4Z"/>
+                      <path d="M22 2 11 13"/>
+                    </svg>
+                    <span>Send Test Alert</span>
+                  </button>
+                </div>
+              </form>
+            </article>
+
+            <article class="settings-card">
+              <header class="card-head">
+                <div>
+                  <h2>Global Watchdog Settings</h2>
+                  <p class="card-desc">Control polling cadence, alert deduplication cooldowns, and lifecycle notifications.</p>
+                </div>
+              </header>
+
+              <form id="form-global" class="settings-form" novalidate>
+                <div class="field">
+                  <label for="input-device-name">Device Name</label>
+                  <input
+                    type="text"
+                    id="input-device-name"
+                    name="device_name"
+                    placeholder="e.g. ZimaOS-Server"
+                    maxlength="64"
+                  >
+                  <p class="field-hint">Displayed in the top bar and included in every Telegram alert title.</p>
+                </div>
+
+                <div class="field-pair">
+                  <div class="field">
+                    <label for="input-check-interval">Check Interval</label>
+                    <div class="input-unit-wrap">
+                      <input
+                        type="number"
+                        id="input-check-interval"
+                        name="check_interval_seconds"
+                        min="5"
+                        max="3600"
+                        step="1"
+                        required
+                      >
+                      <span class="input-unit" aria-hidden="true">sec</span>
+                    </div>
+                    <p class="field-hint">How often enabled watchers run (5–3600s).</p>
+                  </div>
+
+                  <div class="field">
+                    <label for="input-cooldown">Alert Cooldown</label>
+                    <div class="input-unit-wrap">
+                      <input
+                        type="number"
+                        id="input-cooldown"
+                        name="default_cooldown_seconds"
+                        min="0"
+                        max="86400"
+                        step="10"
+                        required
+                      >
+                      <span class="input-unit" aria-hidden="true">sec</span>
+                    </div>
+                    <p class="field-hint">Minimum wait before repeating an ongoing alert.</p>
+                  </div>
+                </div>
+
+                <label class="switch-row" for="input-notify-recovery">
+                  <span class="switch-copy">
+                    <span class="switch-title">Notify on Recovery</span>
+                    <span class="switch-desc">Send an "OK / Resolved" Telegram message when a warning or critical condition clears.</span>
+                  </span>
+                  <input type="checkbox" switch id="input-notify-recovery" name="notify_recovery" checked>
+                </label>
+
+                <label class="switch-row" for="input-notify-startup">
+                  <span class="switch-copy">
+                    <span class="switch-title">Notify on Startup</span>
+                    <span class="switch-desc">Send a confirmation message whenever Watchdog starts or restarts cleanly.</span>
+                  </span>
+                  <input type="checkbox" switch id="input-notify-startup" name="notify_startup" checked>
+                </label>
+
+                <div class="form-actions">
+                  <button type="submit" id="btn-save-global" class="btn btn-primary">Save Global Settings</button>
+                </div>
+              </form>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Alert History -->
+      <div role="tabpanel" id="panel-alerts" aria-labelledby="tab-alerts" class="tab-panel" hidden="until-found">
+        <div class="panel-inner">
+          <div class="section-header">
+            <div class="section-title-group">
+              <h2>Alert History</h2>
+              <p class="section-subtitle" id="alerts-subtitle">Recent alerts, recoveries, and Telegram delivery logs.</p>
+            </div>
+            <div class="section-controls">
+              <search class="alerts-search">
+                <label class="visually-hidden" for="alerts-filter-severity">Filter by severity</label>
+                <select id="alerts-filter-severity" class="select-sm">
+                  <option value="all">All severities</option>
+                  <option value="critical">Critical</option>
+                  <option value="warning">Warning</option>
+                  <option value="recovery">Recovery / OK</option>
+                  <option value="info">Info</option>
+                </select>
+                <label class="visually-hidden" for="alerts-filter-query">Search alert history</label>
+                <input type="search" id="alerts-filter-query" class="input-sm" placeholder="Filter watcher or message…">
+              </search>
+              <button type="button" id="btn-clear-alerts" class="btn btn-danger-ghost btn-sm">Clear History</button>
+            </div>
+          </div>
+
+          <div id="alerts-container" class="alerts-container">
+            <div class="empty-state">Loading alert history…</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="app-footer-inner">
+      <span>ZimaOS Telegram Watchdog</span>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <span id="footer-boot-id" class="mono">Boot: —</span>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <span id="footer-last-sync">Last sync: —</span>
+    </div>
+  </footer>
+
+  <!-- Destructive Confirmation Dialog: Clear Alert History -->
+  <dialog id="dialog-clear-alerts" class="confirm-dialog" aria-labelledby="dialog-clear-alerts-title" closedby="closerequest">
+    <h1 id="dialog-clear-alerts-title">Clear alert history?</h1>
+    <p>This permanently deletes all recorded alerts from Watchdog history. Current watcher statuses and settings are unaffected.</p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+      <button type="submit" value="confirm" class="btn btn-danger">Clear History</button>
+    </form>
+  </dialog>
+
+  <!-- Destructive Confirmation Dialog: Clear Telegram Bot Token -->
+  <dialog id="dialog-clear-token" class="confirm-dialog" aria-labelledby="dialog-clear-token-title" closedby="closerequest">
+    <h1 id="dialog-clear-token-title">Remove saved Bot Token?</h1>
+    <p>Watchdog will stop sending Telegram notifications and listening for bot commands until you save a new token.</p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+      <button type="submit" value="confirm" class="btn btn-danger">Remove Token</button>
+    </form>
+  </dialog>
+
+  <!-- Non-blocking Toast Notifications (Top Layer via popover="manual") -->
+  <div id="toast-region" class="toast-stack" popover="manual" role="region" aria-label="Notifications"></div>
+
+  <!-- Screen Reader Fallback Live Region (when ariaNotify is unavailable) -->
+  <p class="visually-hidden">Notification announcements</p>
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

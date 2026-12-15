@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="ZimaOS Telegram Watchdog">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1528"/>
+      <stop offset="52%" stop-color="#0f294a"/>
+      <stop offset="100%" stop-color="#12507d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="72%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shieldStroke" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="20%" y1="5%" x2="80%" y2="95%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="pulseGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#6ee7b7"/>
+    </linearGradient>
+    <linearGradient id="planeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+  </defs>
+
+  <!-- App tile background -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)"/>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#glow)"/>
+  <rect x="11" y="11" width="234" height="234" rx="53" fill="none" stroke="#7dd3fc" stroke-opacity="0.22" stroke-width="3"/>
+
+  <!-- Watchdog shield -->
+  <path d="M124 44 L196 72 C202 74.5 206 80.5 206 87 L206 132 C206 178 171 212 124 226 C77 212 42 178 42 132 L42 87 C42 80.5 46 74.5 52 72 Z"
+        fill="url(#shieldFill)" stroke="url(#shieldStroke)" stroke-width="10" stroke-linejoin="round"/>
+
+  <!-- Inner subtle rim -->
+  <path d="M124 62 L186 86 L186 131 C186 168 158 196 124 208 C90 196 62 168 62 131 L62 86 Z"
+        fill="none" stroke="#bae6fd" stroke-opacity="0.16" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- Heartbeat / watchdog telemetry pulse -->
+  <path d="M58 148 L88 148 L103 114 L121 174 L139 128 L151 148 L190 148"
+        fill="none" stroke="url(#pulseGrad)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Live status beacon dot -->
+  <circle cx="190" cy="148" r="8" fill="#34d399"/>
+
+  <!-- Telegram paper-plane emblem soaring from upper-right -->
+  <g transform="translate(114, 42)">
+    <path d="M98 6 L12 41 C7 43 7.5 50 12.5 51.5 L35 58 L84 25 L48 64 L48 84 C48 89 54 91.5 57.5 87.5 L70 74 L89 87 C93.5 90 99.5 87.5 100.5 82 L111 16 C112 9 104.5 3.5 98 6 Z"
+          fill="url(#planeGrad)"/>
+    <path d="M35 58 L48 84 L48 64 L84 25 Z" fill="#0284c7" fill-opacity="0.45"/>
+  </g>
+</svg>

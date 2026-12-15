@@ -1,0 +1,113 @@
+name: telegram-watchdog
+
+services:
+  telegram-watchdog:
+    container_name: telegram-watchdog
+    image: ghcr.io/digitalnivuk/zimaos-telegram-watchdog:latest
+    restart: unless-stopped
+    ports:
+      - target: 8765
+        published: "8765"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/telegram-watchdog/config
+        target: /config
+      - type: bind
+        source: /sys
+        target: /host/sys
+        read_only: true
+      - type: bind
+        source: /proc
+        target: /host/proc
+        read_only: true
+      - type: bind
+        source: /etc/hostname
+        target: /host/hostname
+        read_only: true
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        read_only: true
+    environment:
+      - TZ=Europe/Belgrade
+      - CONFIG_DIR=/config
+      - HOST_SYS=/host/sys
+      - HOST_PROC=/host/proc
+      - HOST_HOSTNAME_FILE=/host/hostname
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 64M
+    x-casaos:
+      envs:
+        - container: TZ
+          description:
+            en_US: Timezone for logs and Telegram alert timestamps (e.g. Europe/Belgrade, UTC)
+        - container: CONFIG_DIR
+          description:
+            en_US: Container path for persistent config, alert history, heartbeat state, and custom watcher plugins
+        - container: HOST_SYS
+          description:
+            en_US: Container mount point for read-only host /sys hardware sensors
+        - container: HOST_PROC
+          description:
+            en_US: Container mount point for read-only host /proc telemetry
+        - container: HOST_HOSTNAME_FILE
+          description:
+            en_US: Container mount point for read-only host hostname file
+      ports:
+        - container: "8765"
+          description:
+            en_US: Web UI and REST API HTTP port
+      volumes:
+        - container: /config
+          description:
+            en_US: Persistent configuration, state, alert history, and custom .py watcher plugins
+        - container: /host/sys
+          description:
+            en_US: Read-only host /sys for AC power, battery, and CPU/NVMe temperature sensors
+        - container: /host/proc
+          description:
+            en_US: Read-only host /proc for load average, RAM, OOM kills, boot ID, and hung processes
+        - container: /host/hostname
+          description:
+            en_US: Read-only host hostname used as default device label in alerts
+        - container: /var/run/docker.sock
+          description:
+            en_US: Optional read-only Docker socket for monitoring container health and crashes
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: telegram-watchdog
+  store_app_id: telegram-watchdog
+  title:
+    en_US: Telegram Watchdog
+  tagline:
+    en_US: Modular hardware, power & freeze alerts via Telegram with Web UI
+  description:
+    en_US: >-
+      Lightweight, modular watchdog for ZimaOS that sends instant Telegram
+      alerts for AC power and battery loss, CPU and NVMe temperatures, system
+      freezes, unclean reboots, hung processes, RAM/disk/OOM events, and
+      Docker container failures. Includes a zero-dependency Web UI,
+      interactive Telegram bot commands, and drop-in custom Python watcher
+      plugins.
+  developer: DigitalniVuk
+  author: DigitalniVuk
+  category: Utilities
+  scheme: http
+  index: /
+  port_map: "8765"
+  icon: https://raw.githubusercontent.com/DigitalniVuk/zimaos-telegram-watchdog/main/app/static/icon.svg
+  version: "1.0.0"
+  tips:
+    before_install:
+      en_US: >-
+        After installation, open the Web UI on port 8765 to enter your
+        Telegram Bot Token, auto-detect your Chat ID, and configure alert
+        thresholds.

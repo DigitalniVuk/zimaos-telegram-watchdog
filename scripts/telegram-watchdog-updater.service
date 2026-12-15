@@ -1,0 +1,15 @@
+[Unit]
+Description=ZimaOS Telegram Watchdog Auto-Updater
+Documentation=https://github.com/DigitalniVuk/zimaos-telegram-watchdog
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/etc/local/telegram-watchdog-updater.sh
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=300
+StandardOutput=journal
+StandardError=journal
